@@ -22,6 +22,7 @@ import dev.emi.emi.registry.EmiStackList;
 import dev.emi.emi.runtime.EmiLog;
 import dev.emi.emi.runtime.EmiReloadLog;
 import dev.emi.emi.screen.EmiScreenManager;
+import net.minecraft.client.gui.tooltip.TooltipComponent;
 import net.minecraft.client.resource.language.I18n;
 import net.minecraft.client.search.SuffixArray;
 import net.minecraft.enchantment.Enchantment;
@@ -29,6 +30,8 @@ import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.item.Items;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
+
+import static dev.emi.emi.config.EmiConfig.appendItemModId;
 
 public class EmiSearch {
 	public static final Pattern TOKENS = Pattern.compile(
@@ -58,8 +61,8 @@ public class EmiSearch {
 		SuffixArray<SearchStack> mods = new SuffixArray<>();
 		SuffixArray<EmiStack> aliases = new SuffixArray<>();
 		Set<EmiStack> bakedStacks = Sets.newIdentityHashSet();
-		boolean old = EmiConfig.appendItemModId;
-		EmiConfig.appendItemModId = false;
+		boolean old = appendItemModId;
+		appendItemModId = false;
 		for (EmiStack stack : EmiStackList.stacks) {
 			try {
 				SearchStack searchStack = new SearchStack(stack);
@@ -118,7 +121,7 @@ public class EmiSearch {
 				}
 			}
 		}
-		EmiConfig.appendItemModId = old;
+		appendItemModId = old;
 		names.build();
 		tooltips.build();
 		mods.build();
@@ -285,6 +288,20 @@ public class EmiSearch {
 						}
 					}
 				}
+
+				stacks.sort((ingredient1, ingredient2) -> {
+					EmiStack stack1 = ingredient1.getEmiStacks().get(0);
+					EmiStack stack2 = ingredient2.getEmiStacks().get(0);
+
+					String namespace1 = stack1.getId().getNamespace();
+					String namespace2 = stack2.getId().getNamespace();
+
+					String mod1 = EmiUtil.getModName(namespace1);
+					String mod2 = EmiUtil.getModName(namespace2);
+
+                    return mod1.compareTo(mod2);
+                });
+
 				apply(this, List.copyOf(stacks));
 			} catch (Exception e) {
 				EmiLog.error("Error when attempting to search:", e);
